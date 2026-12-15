@@ -1,0 +1,10 @@
+[package]
+name = "agentd-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+chrono.workspace = true
+rusqlite = { version = "0.37", features = ["bundled"] }

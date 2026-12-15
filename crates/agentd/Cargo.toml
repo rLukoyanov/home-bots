@@ -1,0 +1,13 @@
+[package]
+name = "agentd"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+agentd-core = { path = "../agentd-core" }
+agentd-server = { path = "../agentd-server" }
+tokio.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+axum = "0.8"
