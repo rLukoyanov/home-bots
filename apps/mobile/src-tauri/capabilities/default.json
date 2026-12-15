@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/mobile-schema.json",
+  "identifier": "default",
+  "description": "Default capability for the agentd mobile window",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default",
+    "barcode-scanner:default"
+  ]
+}
