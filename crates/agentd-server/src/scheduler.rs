@@ -100,6 +100,21 @@ mod tests {
     use chrono::{Datelike, TimeZone, Timelike, Weekday};
 
     #[test]
+    fn normalize_cron_adds_seconds_prefix_to_five_fields() {
+        assert_eq!(normalize_cron("0 9 * * 1-5").unwrap(), "0 0 9 * * 1-5");
+    }
+
+    #[test]
+    fn normalize_cron_keeps_six_fields_unchanged() {
+        assert_eq!(normalize_cron("0 0 9 * * 1-5").unwrap(), "0 0 9 * * 1-5");
+    }
+
+    #[test]
+    fn normalize_cron_keeps_seven_fields_unchanged() {
+        assert_eq!(normalize_cron("0 0 9 * * 1-5 2026").unwrap(), "0 0 9 * * 1-5 2026");
+    }
+
+    #[test]
     fn rejects_wrong_field_count() {
         assert!(validate_cron("0 9 * *").is_err());
         assert!(validate_cron("not a cron").is_err());
