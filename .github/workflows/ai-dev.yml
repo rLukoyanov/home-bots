@@ -12,10 +12,13 @@ jobs:
   implement:
     if: github.event.label.name == 'ai-dev' && github.event.issue.state == 'open'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
       pull-requests: write
       issues: write
+    env:
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -27,42 +30,18 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+      - name: Install OpenCode
+        run: |
+          curl -fsSL https://opencode.ai/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+
       - name: Run OpenCode
-        uses: anomalyco/opencode/github@latest
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          model: opencode-go/deepseek-v4.1-flash
-          use_github_token: true
-          prompt: |
-            Ты — автономный разработчик в репозитории ${{ github.repository }}.
-            Твоя задача — issue #${{ github.event.issue.number }}.
-
-            Порядок работы:
-            1. Прочитай issue целиком: `gh issue view ${{ github.event.issue.number }} --json title,body,comments,labels`.
-               Также прочитай `AGENTS.md` в корне репозитория и следуй всем правилам оттуда.
-            2. Если задача неясна, противоречива или требует продуктового решения — напиши комментарий
-               в issue с вопросами и остановись, не создавая PR.
-            3. Проверь, есть ли уже открытый PR по этому issue
-               (`gh pr list --state open --search "${{ github.event.issue.number }}" --json number,headRefName,url`).
-               Если есть — работай в его ветке и обнови этот PR. Если нет — создай ветку
-               `ai/issue-${{ github.event.issue.number }}-<короткий-kebab-slug>` от `origin/main`.
-            4. Реализуй изменение минимально и полно. Добавь или обнови тесты на новое поведение.
-               Обязательно запусти и добейся успеха:
-               - `cargo test --workspace`
-               - `cargo clippy --workspace --all-targets -- -D warnings`
-               - если менялся `web/`: `cd web && npm ci && npm run build`
-            5. Закоммить изменения (Conventional Commits, в теле `Refs #${{ github.event.issue.number }}`)
-               и запушь ветку.
-            6. Открой PR в `main` через `gh pr create`. В описании PR укажи:
-               - краткое резюме решения;
-               - список изменений;
-               - команды проверок и их результаты;
-               - `Closes #${{ github.event.issue.number }}`.
-               Если не удалось довести работу до готового PR — напиши комментарий в issue
-               с тем, что сделано, и что именно блокирует.
-            7. Никогда не пушь напрямую в `main`, не мержь PR, не апрувь собственный PR,
-               не трогай секреты. Изменения в `.github/workflows` — только если этого явно требует issue.
-
-            В финальном ответе укажи ссылку на PR (или причину, по которой PR не создан).
+        run: |
+          sed "s/<ISSUE_NUMBER>/${ISSUE_NUMBER}/g" .github/ai-dev-prompt.md > /tmp/ai-dev-prompt.md
+          opencode run --standalone --auto --agent build \
+            --model opencode-go/deepseek-v4.1-flash \
+            "$(cat /tmp/ai-dev-prompt.md)"
